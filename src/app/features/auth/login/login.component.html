@@ -1,0 +1,214 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-icon">
+        <span class="material-symbols-outlined">notifications_active</span>
+      </div>
+      <div>
+        <h1>NotifyHub</h1>
+        <p>Centralized reminders &amp; smart notifications</p>
+      </div>
+    </div>
+
+    @if (mode() === 'LOGIN' || mode() === 'REGISTER') {
+      <div class="mode-tabs">
+        <button
+          type="button"
+          [class.active]="mode() === 'LOGIN'"
+          (click)="switchMode('LOGIN')"
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          [class.active]="mode() === 'REGISTER'"
+          (click)="switchMode('REGISTER')"
+        >
+          Create Account
+        </button>
+      </div>
+    } @else {
+      <div class="forgot-header">
+        <h2>Reset Password</h2>
+        <p>
+          {{
+            mode() === 'FORGOT_REQUEST'
+              ? 'Enter your email address to receive a verification code.'
+              : 'Enter the code sent to your email and choose a new password.'
+          }}
+        </p>
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="auth-success" role="status">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>{{ successMessage() }}</span>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="auth-error" role="alert">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form (submit)="onSubmit($event)">
+      @if (mode() === 'REGISTER') {
+        <div class="form-group">
+          <label for="authName">Full Name <span class="required">*</span></label>
+          <input
+            id="authName"
+            type="text"
+            [value]="name()"
+            (input)="name.set($any($event.target).value)"
+            [class.input-error]="isNameInvalid()"
+            placeholder="e.g. Nithish Kumar"
+            autocomplete="name"
+          />
+          @if (isNameInvalid()) {
+            <small class="error">Please enter your full name.</small>
+          }
+        </div>
+      }
+
+      <div class="form-group">
+        <label for="authEmail">Email Address <span class="required">*</span></label>
+        <input
+          id="authEmail"
+          type="email"
+          [value]="email()"
+          (input)="email.set($any($event.target).value)"
+          [class.input-error]="isEmailInvalid()"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        @if (isEmailInvalid()) {
+          <small class="error">Please enter a valid email address.</small>
+        }
+      </div>
+
+      @if (mode() === 'LOGIN' || mode() === 'REGISTER') {
+        <div class="form-group">
+          <div class="label-row">
+            <label for="authPassword">Password <span class="required">*</span></label>
+            @if (mode() === 'LOGIN') {
+              <button
+                type="button"
+                class="forgot-link"
+                (click)="switchMode('FORGOT_REQUEST')"
+              >
+                Forgot password?
+              </button>
+            }
+          </div>
+          <div class="password-wrap">
+            <input
+              id="authPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+              [class.input-error]="isPasswordInvalid()"
+              placeholder="At least 6 characters"
+              [attr.autocomplete]="mode() === 'LOGIN' ? 'current-password' : 'new-password'"
+            />
+            <button
+              type="button"
+              class="toggle-pw"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              <span class="material-symbols-outlined">
+                {{ showPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (isPasswordInvalid()) {
+            <small class="error">Password must be at least 6 characters.</small>
+          }
+        </div>
+      }
+
+      @if (mode() === 'FORGOT_RESET') {
+        <div class="form-group">
+          <label for="authOtp">Verification Code <span class="required">*</span></label>
+          <input
+            id="authOtp"
+            type="text"
+            [value]="otp()"
+            (input)="otp.set($any($event.target).value)"
+            [class.input-error]="isOtpInvalid()"
+            placeholder="Enter 6-digit code"
+          />
+          @if (isOtpInvalid()) {
+            <small class="error">Please enter the verification code.</small>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="authNewPassword">New Password <span class="required">*</span></label>
+          <div class="password-wrap">
+            <input
+              id="authNewPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              [value]="newPassword()"
+              (input)="newPassword.set($any($event.target).value)"
+              [class.input-error]="isNewPasswordInvalid()"
+              placeholder="At least 6 characters"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="toggle-pw"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              <span class="material-symbols-outlined">
+                {{ showPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (isNewPasswordInvalid()) {
+            <small class="error">New password must be at least 6 characters.</small>
+          }
+        </div>
+      }
+
+      <button type="submit" class="submit-btn" [disabled]="isSubmitting()">
+        <span class="material-symbols-outlined">
+          {{
+            mode() === 'LOGIN'
+              ? 'login'
+              : mode() === 'REGISTER'
+                ? 'person_add'
+                : mode() === 'FORGOT_REQUEST'
+                  ? 'mail'
+                  : 'lock_reset'
+          }}
+        </span>
+        {{
+          isSubmitting()
+            ? 'Please wait...'
+            : mode() === 'LOGIN'
+              ? 'Sign In'
+              : mode() === 'REGISTER'
+                ? 'Create Account'
+                : mode() === 'FORGOT_REQUEST'
+                  ? 'Send Reset Code'
+                  : 'Update Password'
+        }}
+      </button>
+
+      @if (mode() === 'FORGOT_REQUEST' || mode() === 'FORGOT_RESET') {
+        <button
+          type="button"
+          class="back-link"
+          (click)="switchMode('LOGIN')"
+        >
+          Back to Sign In
+        </button>
+      }
+    </form>
+  </div>
+</div>

@@ -1,0 +1,97 @@
+<div class="nc-wrapper">
+  <button
+    type="button"
+    class="bell-btn"
+    [class.open]="isOpen()"
+    (click)="togglePanel($event)"
+    aria-label="Open Notification Center"
+  >
+    <span class="material-symbols-outlined">notifications</span>
+    @if (unresolvedCount() > 0) {
+      <span class="badge">{{ unresolvedCount() }}</span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div class="nc-panel" (click)="$event.stopPropagation()">
+      <div class="nc-header">
+        <div>
+          <h3>Notifications</h3>
+          <small>{{ unresolvedCount() }} unresolved</small>
+        </div>
+        <button
+          type="button"
+          class="refresh-btn"
+          [disabled]="isLoading()"
+          (click)="loadNotifications()"
+          title="Refresh notifications"
+        >
+          <span class="material-symbols-outlined" [class.spin]="isLoading()">refresh</span>
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="nc-error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
+
+      <div class="nc-list">
+        @if (isLoading() && unresolvedNotifications().length === 0) {
+          <div class="nc-empty">Loading notifications...</div>
+        } @else if (unresolvedNotifications().length === 0) {
+          <div class="nc-empty">
+            <span class="material-symbols-outlined">notifications_off</span>
+            <p>You're all caught up!</p>
+          </div>
+        } @else {
+          @for (item of unresolvedNotifications(); track item.id) {
+            <div class="nc-item">
+              <div class="nc-item-top">
+                <span class="nc-category">{{ item.category }}</span>
+                <span class="nc-status" [attr.data-status]="item.status">
+                  {{ item.status }}
+                </span>
+              </div>
+
+              <strong class="nc-title">{{ item.title }}</strong>
+
+              @if (item.description) {
+                <p class="nc-desc">{{ item.description }}</p>
+              }
+
+              <div class="nc-meta">
+                <span>Triggered: {{ item.triggeredAt | date: 'short' }}</span>
+                @if (item.nextAttemptAt) {
+                  <span>Next attempt: {{ item.nextAttemptAt | date: 'shortTime' }} (Attempt {{ item.attemptCount }}/3)</span>
+                }
+              </div>
+
+              <div class="nc-actions">
+                <button
+                  type="button"
+                  class="btn-done"
+                  [disabled]="busyId() === item.id"
+                  (click)="markDone(item.id)"
+                >
+                  <span class="material-symbols-outlined">check</span>
+                  Done
+                </button>
+                <button
+                  type="button"
+                  class="btn-snooze"
+                  [disabled]="busyId() === item.id"
+                  (click)="snooze(item.id)"
+                >
+                  <span class="material-symbols-outlined">snooze</span>
+                  Snooze
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

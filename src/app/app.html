@@ -1,0 +1,112 @@
+@if (authService.isAuthenticated()) {
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-and-nav">
+        <a routerLink="/" class="brand">
+          <span class="brand-icon">
+            <span class="material-symbols-outlined">notifications_active</span>
+          </span>
+          <span class="brand-name">NotifyHub</span>
+        </a>
+
+        <nav class="nav-links">
+          <a
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            Dashboard
+          </a>
+          <a routerLink="/notifications" routerLinkActive="active">
+            Notifications
+          </a>
+          <a routerLink="/reminders/new" routerLinkActive="active">
+            Create Reminder
+          </a>
+        </nav>
+      </div>
+
+      <div class="topbar-actions">
+        <app-notification-center></app-notification-center>
+
+        <button
+          type="button"
+          class="push-btn"
+          [class.enabled]="pushService.pushEnabled()"
+          [disabled]="pushService.isRegistering()"
+          (click)="pushService.enablePushNotifications()"
+        >
+          <span class="material-symbols-outlined">
+            {{ pushService.pushEnabled() ? 'notifications_active' : 'notification_add' }}
+          </span>
+          <span>
+            {{
+              pushService.isRegistering()
+                ? 'Enabling...'
+                : pushService.pushEnabled()
+                  ? 'Push Enabled'
+                  : 'Enable Push'
+            }}
+          </span>
+        </button>
+
+        @if (authService.currentUser(); as user) {
+          <span class="user-chip" [title]="user.email">
+            <span class="material-symbols-outlined">account_circle</span>
+            <span>{{ user.name }}</span>
+          </span>
+        }
+
+        <button
+          type="button"
+          class="logout-btn"
+          (click)="authService.logout()"
+          title="Sign out"
+        >
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  @if (pushService.pushStatusMessage() || pushService.pushError()) {
+    <div class="global-banner-wrap">
+      @if (pushService.pushStatusMessage()) {
+        <div class="push-banner success">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span>{{ pushService.pushStatusMessage() }}</span>
+        </div>
+      }
+      @if (pushService.pushError()) {
+        <div class="push-banner error">
+          <span class="material-symbols-outlined">warning</span>
+          <span>{{ pushService.pushError() }}</span>
+        </div>
+      }
+    </div>
+  }
+}
+
+<main>
+  <router-outlet></router-outlet>
+</main>
+
+@if (pushService.foregroundNotification(); as notif) {
+  <div class="push-toast" role="status">
+    <div class="push-toast-icon">
+      <span class="material-symbols-outlined">notifications_active</span>
+    </div>
+    <div class="push-toast-body">
+      <strong>{{ notif.title }}</strong>
+      <p>{{ notif.body }}</p>
+    </div>
+    <button
+      type="button"
+      class="push-toast-close"
+      (click)="pushService.dismissForegroundNotification()"
+      aria-label="Dismiss notification"
+    >
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+}

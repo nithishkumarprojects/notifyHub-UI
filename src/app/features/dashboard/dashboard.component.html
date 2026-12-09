@@ -1,0 +1,107 @@
+<div class="dashboard-page">
+  <div class="dashboard-container">
+    <!-- Top Header -->
+    <div class="dash-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p>Overview of your reminders across all states.</p>
+      </div>
+
+      <div class="dash-header-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="isLoading()"
+          (click)="loadData()"
+        >
+          <span class="material-symbols-outlined" [class.spin]="isLoading()">refresh</span>
+          Refresh
+        </button>
+
+        <a routerLink="/reminders/new" class="btn-primary">
+          <span class="material-symbols-outlined">add</span>
+          New Reminder
+        </a>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="error-banner">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    <!-- Total + Mutually Exclusive Breakdown -->
+    <div class="kpi-section">
+      <div class="section-heading">
+        <h2>Reminder Breakdown</h2>
+        <span class="equation-pill">
+          Active ({{ summary().activeReminders }}) + Snoozed ({{ summary().snoozedReminders }}) + Completed ({{ summary().completedReminders }}) = Total ({{ summary().totalReminders }})
+        </span>
+      </div>
+
+      <div class="kpi-grid four-col">
+        <div class="kpi-card total-card">
+          <div class="kpi-icon dark">
+            <span class="material-symbols-outlined">summarize</span>
+          </div>
+          <div>
+            <span class="kpi-label">Total Reminders</span>
+            <strong class="kpi-value">{{ summary().totalReminders }}</strong>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon green">
+            <span class="material-symbols-outlined">alarm_on</span>
+          </div>
+          <div>
+            <span class="kpi-label">Active Reminders</span>
+            <strong class="kpi-value">{{ summary().activeReminders }}</strong>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon amber">
+            <span class="material-symbols-outlined">snooze</span>
+          </div>
+          <div>
+            <span class="kpi-label">Snoozed Reminders</span>
+            <strong class="kpi-value">{{ summary().snoozedReminders }}</strong>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon slate">
+            <span class="material-symbols-outlined">task_alt</span>
+          </div>
+          <div>
+            <span class="kpi-label">Completed Reminders</span>
+            <strong class="kpi-value">{{ summary().completedReminders }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Separate Recurring Metric -->
+    <div class="kpi-section">
+      <div class="section-heading">
+        <h2>Schedule Type</h2>
+        <span class="sub-note">Independent of status breakdown above</span>
+      </div>
+
+      <div class="kpi-grid single-col">
+        <div class="kpi-card">
+          <div class="kpi-icon blue">
+            <span class="material-symbols-outlined">event_repeat</span>
+          </div>
+          <div>
+            <span class="kpi-label">Recurring Reminders</span>
+            <strong class="kpi-value">{{ summary().recurringReminders }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

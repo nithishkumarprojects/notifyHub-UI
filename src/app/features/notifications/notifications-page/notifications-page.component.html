@@ -1,0 +1,197 @@
+<div class="notif-page">
+  <div class="notif-container">
+    <div class="page-header">
+      <div>
+        <h1>Notifications</h1>
+        <p>Click any notification to edit its reminder or make it active again.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        [disabled]="isLoading()"
+        (click)="loadNotifications()"
+      >
+        <span class="material-symbols-outlined" [class.spin]="isLoading()">refresh</span>
+        Refresh
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="error-banner">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    <!-- Category Breakdown -->
+    @if (categorySummary().length > 0) {
+      <div class="category-bar">
+        <span class="bar-label">Categories:</span>
+        <button
+          type="button"
+          class="cat-pill"
+          [class.active]="categoryFilter() === 'ALL'"
+          (click)="categoryFilter.set('ALL')"
+        >
+          All ({{ notifications().length }})
+        </button>
+        @for (cat of categorySummary(); track cat.name) {
+          <button
+            type="button"
+            class="cat-pill"
+            [class.active]="categoryFilter() === cat.name"
+            (click)="categoryFilter.set(cat.name)"
+          >
+            {{ cat.name }} ({{ cat.count }})
+          </button>
+        }
+      </div>
+    }
+
+    <div class="list-card">
+      <div class="list-toolbar">
+        <div class="search-box">
+          <span class="material-symbols-outlined">search</span>
+          <input
+            type="text"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+            placeholder="Search notifications by title or category..."
+          />
+        </div>
+
+        <div class="filter-tabs">
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="activeFilter() === 'ALL'"
+            (click)="activeFilter.set('ALL')"
+          >
+            All ({{ notifications().length }})
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="activeFilter() === 'ACTIVE'"
+            (click)="activeFilter.set('ACTIVE')"
+          >
+            Active ({{ activeCount() }})
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="activeFilter() === 'COMPLETED'"
+            (click)="activeFilter.set('COMPLETED')"
+          >
+            Completed ({{ completedCount() }})
+          </button>
+        </div>
+      </div>
+
+      @if (isLoading() && notifications().length === 0) {
+        <div class="empty-card">Loading notifications...</div>
+      } @else if (filteredNotifications().length === 0) {
+        <div class="empty-card">
+          <span class="material-symbols-outlined">notifications_none</span>
+          <h3>No notifications</h3>
+          <p>
+            {{
+              notifications().length === 0
+                ? 'Notifications triggered by your reminders will appear here.'
+                : 'Try adjusting your search or filter.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <div class="notif-list">
+          @for (item of filteredNotifications(); track item.id) {
+            <div
+              class="notif-card"
+              [class.completed-look]="isCompleted(item)"
+              [class.active-look]="!isCompleted(item)"
+              (click)="editReminder(item.reminderId)"
+              role="button"
+              tabindex="0"
+              (keydown.enter)="editReminder(item.reminderId)"
+            >
+              <div class="notif-main">
+                <div class="notif-badges">
+                  <span class="badge-cat">{{ item.category }}</span>
+                  <span class="badge-channel">
+                    <span class="material-symbols-outlined">
+                      {{ item.channel === 'MOBILE_PUSH' ? 'smartphone' : 'mail' }}
+                    </span>
+                    {{ item.channel === 'MOBILE_PUSH' ? 'Mobile Push' : 'Email' }}
+                  </span>
+                  <span
+                    class="badge-status"
+                    [class.completed]="isCompleted(item)"
+                    [class.active]="!isCompleted(item)"
+                  >
+                    {{ getDisplayStatus(item) }}
+                  </span>
+                </div>
+
+                <strong class="notif-title">{{ item.title }}</strong>
+
+                @if (item.description) {
+                  <p class="notif-desc">{{ item.description }}</p>
+                }
+
+                <div class="notif-meta">
+                  <span>Triggered: {{ item.triggeredAt | date: 'medium' }}</span>
+                  @if (item.status === 'PENDING' && item.nextAttemptAt) {
+                    <span>Next attempt: {{ item.nextAttemptAt | date: 'short' }} ({{ item.attemptCount }}/3)</span>
+                  }
+                  @if (item.acknowledgedAt) {
+                    <span>Completed: {{ item.acknowledgedAt | date: 'short' }}</span>
+                  }
+                  @if (item.lastError) {
+                    <span class="error-text">Error: {{ item.lastError }}</span>
+                  }
+                  <span class="edit-hint">
+                    <span class="material-symbols-outlined">edit</span>
+                    Click to {{ isCompleted(item) ? 'reactivate / edit' : 'edit' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="notif-actions">
+                @if (!isCompleted(item)) {
+                  <button
+                    type="button"
+                    class="btn-done"
+                    [disabled]="busyId() === item.id"
+                    (click)="markDone(item.id, $event)"
+                  >
+                    <span class="material-symbols-outlined">check</span>
+                    Done
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-snooze"
+                    [disabled]="busyId() === item.id"
+                    (click)="snooze(item.id, $event)"
+                  >
+                    <span class="material-symbols-outlined">snooze</span>
+                    Snooze
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn-delete"
+                  [disabled]="deletingReminderId() === item.reminderId"
+                  (click)="deleteReminder(item.reminderId, $event)"
+                  title="Delete reminder"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

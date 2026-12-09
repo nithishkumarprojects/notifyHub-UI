@@ -1,0 +1,676 @@
+<div class="page-container">
+  <div class="form-card">
+    <!-- Header -->
+    <div class="form-header">
+      <div class="header-left">
+        <div class="header-icon">
+          <span class="material-symbols-outlined">notifications_active</span>
+        </div>
+        <div>
+          <h1>{{ isEditMode() ? 'Edit Reminder' : 'Create Reminder' }}</h1>
+          <p>
+            {{
+              isEditMode()
+                ? 'Update details or schedule to make this reminder active again.'
+                : "Schedule something you don't want to forget."
+            }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <form (submit)="onFormSubmit($event)">
+      <!-- Title -->
+      <div class="form-group">
+        <label for="title">Reminder Title <span class="required">*</span></label>
+        <input
+          id="title"
+          type="text"
+          [value]="title()"
+          (input)="title.set($any($event.target).value)"
+          [class.input-error]="isTitleInvalid()"
+          placeholder="e.g. Pay electricity bill"
+        />
+        @if (isTitleInvalid()) {
+          <small class="error">Title is required and must not exceed 100 characters.</small>
+        }
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea
+          id="description"
+          rows="3"
+          [value]="description()"
+          (input)="description.set($any($event.target).value)"
+          placeholder="Add additional details..."
+        ></textarea>
+      </div>
+
+      <!-- Category (Custom Dropdown + Mandatory Other) -->
+      <div class="form-group">
+        <label>Category <span class="required">*</span></label>
+        <div class="custom-select" [class.open]="openDropdown() === 'category'">
+          <button
+            type="button"
+            class="select-trigger"
+            (click)="toggleDropdown('category', $event)"
+          >
+            <span class="select-value">
+              <span class="material-symbols-outlined item-icon">{{ selectedCategoryIcon() }}</span>
+              <span>{{ selectedCategory() }}</span>
+            </span>
+            <span class="material-symbols-outlined chevron">expand_more</span>
+          </button>
+
+          @if (openDropdown() === 'category') {
+            <div class="dropdown-menu" (click)="$event.stopPropagation()">
+              @for (category of categories; track category.label) {
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  [class.selected]="selectedCategory() === category.label"
+                  (click)="selectCategory(category.label)"
+                >
+                  <span class="item-left">
+                    <span class="material-symbols-outlined item-icon">{{ category.icon }}</span>
+                    <span>{{ category.label }}</span>
+                  </span>
+                  @if (selectedCategory() === category.label) {
+                    <span class="material-symbols-outlined check-icon">check</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (isOtherCategory()) {
+          <div class="custom-category-box">
+            <label for="customCategory">
+              Specify Category <span class="required">*</span>
+            </label>
+            <input
+              id="customCategory"
+              type="text"
+              [value]="customCategory()"
+              (input)="onCustomCategoryInput($any($event.target).value)"
+              (blur)="customCategoryTouched.set(true)"
+              [class.input-error]="isCustomCategoryInvalid()"
+              placeholder="Enter custom category (e.g. Pets, Subscriptions)"
+              required
+            />
+            @if (isCustomCategoryInvalid()) {
+              <small class="error">Please enter a custom category name.</small>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Schedule Mode + Time + Date -->
+      <div class="schedule-section">
+        <label class="section-label">
+          Notify me at <span class="required">*</span>
+        </label>
+
+        <div class="schedule-toggle">
+          <button
+            type="button"
+            [class.active]="scheduleMode() === 'INTRA_DAY'"
+            (click)="setScheduleMode('INTRA_DAY')"
+          >
+            <span class="material-symbols-outlined">today</span>
+            Within a day
+          </button>
+
+          <button
+            type="button"
+            [class.active]="scheduleMode() === 'CUSTOM_DATE'"
+            (click)="setScheduleMode('CUSTOM_DATE')"
+          >
+            <span class="material-symbols-outlined">calendar_month</span>
+            Choose a date
+          </button>
+        </div>
+
+        <!-- Within a day -->
+        @if (scheduleMode() === 'INTRA_DAY') {
+          <div class="schedule-input-card">
+            <div class="schedule-info">
+              <span class="material-symbols-outlined">schedule</span>
+              <div>
+                <strong>Today</strong>
+                <p>Choose a time for today.</p>
+              </div>
+            </div>
+
+            <div class="form-group no-margin picker-wrapper">
+              <label>Time <span class="required">*</span></label>
+              <button
+                type="button"
+                class="picker-trigger"
+                [class.open]="isClockOpen()"
+                [class.input-error]="isTimeMissing()"
+                (click)="toggleClock($event)"
+              >
+                <span class="picker-value" [class.placeholder]="!reminderTime()">
+                  <span class="material-symbols-outlined item-icon">schedule</span>
+                  <span>{{ reminderTime() || 'Select time' }}</span>
+                </span>
+                <span class="material-symbols-outlined chevron">expand_more</span>
+              </button>
+              @if (isTimeMissing()) {
+                <small class="error">Please select a reminder time.</small>
+              }
+
+              @if (isClockOpen()) {
+                <div class="clock-popover" (click)="$event.stopPropagation()">
+                  <div class="clock-header">
+                    <div class="clock-digital">
+                      <button
+                        type="button"
+                        class="digital-part"
+                        [class.active]="clockView() === 'hours'"
+                        (click)="clockView.set('hours')"
+                      >
+                        {{ formatClockNumber(clockHour()) }}
+                      </button>
+                      <span class="digital-colon">:</span>
+                      <button
+                        type="button"
+                        class="digital-part"
+                        [class.active]="clockView() === 'minutes'"
+                        (click)="clockView.set('minutes')"
+                      >
+                        {{ formatClockNumber(clockMinute()) }}
+                      </button>
+                    </div>
+                    <div class="period-toggle">
+                      <button
+                        type="button"
+                        [class.active]="clockPeriod() === 'AM'"
+                        (click)="setClockPeriod('AM')"
+                      >
+                        AM
+                      </button>
+                      <button
+                        type="button"
+                        [class.active]="clockPeriod() === 'PM'"
+                        (click)="setClockPeriod('PM')"
+                      >
+                        PM
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="clock-face">
+                    <div class="clock-center-dot"></div>
+                    <div
+                      class="clock-hand"
+                      [style.transform]="'rotate(' + clockHandRotation() + 'deg)'"
+                    >
+                      <div class="clock-hand-tip"></div>
+                    </div>
+
+                    @if (clockView() === 'hours') {
+                      @for (item of clockHourItems; track item.value) {
+                        <button
+                          type="button"
+                          class="clock-number"
+                          [class.selected]="clockHour() === item.value"
+                          [style.left.%]="item.x"
+                          [style.top.%]="item.y"
+                          (click)="selectClockHour(item.value)"
+                        >
+                          {{ item.label }}
+                        </button>
+                      }
+                    } @else {
+                      @for (item of clockMinuteItems; track item.value) {
+                        <button
+                          type="button"
+                          class="clock-number"
+                          [class.selected]="clockMinute() === item.value"
+                          [style.left.%]="item.x"
+                          [style.top.%]="item.y"
+                          (click)="selectClockMinute(item.value)"
+                        >
+                          {{ item.label }}
+                        </button>
+                      }
+                    }
+                  </div>
+
+                  <div class="clock-footer">
+                    <div class="minute-stepper">
+                      <button type="button" (click)="adjustMinute(-1)" title="Decrease 1 minute">-1m</button>
+                      <button type="button" (click)="adjustMinute(1)" title="Increase 1 minute">+1m</button>
+                    </div>
+                    <div class="popover-actions">
+                      <button type="button" class="btn-ghost" (click)="clearClock()">Clear</button>
+                      <button type="button" class="btn-primary-sm" (click)="confirmClock()">Done</button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Choose a date -->
+        @if (scheduleMode() === 'CUSTOM_DATE') {
+          <div class="schedule-input-card">
+            <div class="schedule-info">
+              <span class="material-symbols-outlined">calendar_today</span>
+              <div>
+                <strong>Custom Date</strong>
+                <p>Choose a date and time in the future.</p>
+              </div>
+            </div>
+
+            <div class="date-time-grid">
+              <!-- Custom Calendar Picker -->
+              <div class="form-group no-margin picker-wrapper">
+                <label>Date <span class="required">*</span></label>
+                <button
+                  type="button"
+                  class="picker-trigger"
+                  [class.open]="isCalendarOpen()"
+                  [class.input-error]="isDateMissing()"
+                  (click)="toggleCalendar($event)"
+                >
+                  <span class="picker-value" [class.placeholder]="!reminderDate()">
+                    <span class="material-symbols-outlined item-icon">calendar_month</span>
+                    <span>{{ reminderDate() ? formatDisplayDate(reminderDate()) : 'Select date' }}</span>
+                  </span>
+                  <span class="material-symbols-outlined chevron">expand_more</span>
+                </button>
+                @if (isDateMissing()) {
+                  <small class="error">Please select a reminder date.</small>
+                }
+
+                @if (isCalendarOpen()) {
+                  <div class="calendar-popover" (click)="$event.stopPropagation()">
+                    <div class="calendar-header">
+                      <button type="button" class="nav-btn" (click)="prevMonth()">
+                        <span class="material-symbols-outlined">chevron_left</span>
+                      </button>
+                      <strong>{{ calendarHeaderLabel() }}</strong>
+                      <button type="button" class="nav-btn" (click)="nextMonth()">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                      </button>
+                    </div>
+
+                    <div class="calendar-weekdays">
+                      @for (day of weekDays; track day) {
+                        <span>{{ day }}</span>
+                      }
+                    </div>
+
+                    <div class="calendar-grid">
+                      @for (cell of calendarDays(); track cell.dateStr) {
+                        <button
+                          type="button"
+                          class="calendar-day"
+                          [class.outside]="!cell.inMonth"
+                          [class.today]="cell.isToday"
+                          [class.selected]="reminderDate() === cell.dateStr"
+                          [disabled]="cell.isPast"
+                          (click)="selectCalendarDay(cell)"
+                        >
+                          {{ cell.day }}
+                        </button>
+                      }
+                    </div>
+
+                    <div class="calendar-footer">
+                      <button type="button" class="btn-ghost" (click)="clearCalendarDate()">Clear</button>
+                      <button type="button" class="btn-primary-sm" (click)="selectToday()">Today</button>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Custom Clock Picker -->
+              <div class="form-group no-margin picker-wrapper">
+                <label>Time <span class="required">*</span></label>
+                <button
+                  type="button"
+                  class="picker-trigger"
+                  [class.open]="isClockOpen()"
+                  [class.input-error]="isTimeMissing()"
+                  (click)="toggleClock($event)"
+                >
+                  <span class="picker-value" [class.placeholder]="!reminderTime()">
+                    <span class="material-symbols-outlined item-icon">schedule</span>
+                    <span>{{ reminderTime() || 'Select time' }}</span>
+                  </span>
+                  <span class="material-symbols-outlined chevron">expand_more</span>
+                </button>
+                @if (isTimeMissing()) {
+                  <small class="error">Please select a reminder time.</small>
+                }
+
+                @if (isClockOpen()) {
+                  <div class="clock-popover" (click)="$event.stopPropagation()">
+                    <div class="clock-header">
+                      <div class="clock-digital">
+                        <button
+                          type="button"
+                          class="digital-part"
+                          [class.active]="clockView() === 'hours'"
+                          (click)="clockView.set('hours')"
+                        >
+                          {{ formatClockNumber(clockHour()) }}
+                        </button>
+                        <span class="digital-colon">:</span>
+                        <button
+                          type="button"
+                          class="digital-part"
+                          [class.active]="clockView() === 'minutes'"
+                          (click)="clockView.set('minutes')"
+                        >
+                          {{ formatClockNumber(clockMinute()) }}
+                        </button>
+                      </div>
+                      <div class="period-toggle">
+                        <button
+                          type="button"
+                          [class.active]="clockPeriod() === 'AM'"
+                          (click)="setClockPeriod('AM')"
+                        >
+                          AM
+                        </button>
+                        <button
+                          type="button"
+                          [class.active]="clockPeriod() === 'PM'"
+                          (click)="setClockPeriod('PM')"
+                        >
+                          PM
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="clock-face">
+                      <div class="clock-center-dot"></div>
+                      <div
+                        class="clock-hand"
+                        [style.transform]="'rotate(' + clockHandRotation() + 'deg)'"
+                      >
+                        <div class="clock-hand-tip"></div>
+                      </div>
+
+                      @if (clockView() === 'hours') {
+                        @for (item of clockHourItems; track item.value) {
+                          <button
+                            type="button"
+                            class="clock-number"
+                            [class.selected]="clockHour() === item.value"
+                            [style.left.%]="item.x"
+                            [style.top.%]="item.y"
+                            (click)="selectClockHour(item.value)"
+                          >
+                            {{ item.label }}
+                          </button>
+                        }
+                      } @else {
+                        @for (item of clockMinuteItems; track item.value) {
+                          <button
+                            type="button"
+                            class="clock-number"
+                            [class.selected]="clockMinute() === item.value"
+                            [style.left.%]="item.x"
+                            [style.top.%]="item.y"
+                            (click)="selectClockMinute(item.value)"
+                          >
+                            {{ item.label }}
+                          </button>
+                        }
+                      }
+                    </div>
+
+                    <div class="clock-footer">
+                      <div class="minute-stepper">
+                        <button type="button" (click)="adjustMinute(-1)" title="Decrease 1 minute">-1m</button>
+                        <button type="button" (click)="adjustMinute(1)" title="Increase 1 minute">+1m</button>
+                      </div>
+                      <div class="popover-actions">
+                        <button type="button" class="btn-ghost" (click)="clearClock()">Clear</button>
+                        <button type="button" class="btn-primary-sm" (click)="confirmClock()">Done</button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Reminder Recurrence -->
+      <div class="section-block">
+        <div class="label-row">
+          <label class="section-label no-margin">Reminder Recurrence</label>
+          <span class="section-sub-badge">Schedule occurrences</span>
+        </div>
+
+        <div class="custom-select" [class.open]="openDropdown() === 'recurrence'">
+          <button
+            type="button"
+            class="select-trigger"
+            (click)="toggleDropdown('recurrence', $event)"
+          >
+            <span class="select-value">
+              <span class="material-symbols-outlined item-icon">{{ selectedRecurrenceOption().icon }}</span>
+              <span>{{ selectedRecurrenceOption().label }}</span>
+            </span>
+            <span class="material-symbols-outlined chevron">expand_more</span>
+          </button>
+
+          @if (openDropdown() === 'recurrence') {
+            <div class="dropdown-menu" (click)="$event.stopPropagation()">
+              @for (option of recurrenceOptions; track option.value) {
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  [class.selected]="recurrenceSelection() === option.value"
+                  (click)="selectRecurrenceType(option.value)"
+                >
+                  <span class="item-left">
+                    <span class="material-symbols-outlined item-icon">{{ option.icon }}</span>
+                    <span>{{ option.label }}</span>
+                  </span>
+                  @if (recurrenceSelection() === option.value) {
+                    <span class="material-symbols-outlined check-icon">check</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (recurrenceSelection() !== 'NONE') {
+          <div class="config-card">
+            @if (recurrenceSelection() === 'HOURLY') {
+              <div class="form-group no-margin">
+                <label>Repeat every</label>
+                <div class="chip-group">
+                  @for (hr of hourlyChoices; track hr) {
+                    <button
+                      type="button"
+                      class="chip-btn"
+                      [class.active]="recurrenceInterval() === hr"
+                      (click)="recurrenceInterval.set(hr)"
+                    >
+                      {{ hr }} {{ hr === 1 ? 'hour' : 'hours' }}
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="form-group no-margin">
+                <label for="recurrenceInterval">Repeat every</label>
+                <div class="inline-number-row">
+                  <span>Every</span>
+                  <input
+                    id="recurrenceInterval"
+                    type="number"
+                    min="1"
+                    max="365"
+                    class="compact-number"
+                    [value]="recurrenceInterval()"
+                    (input)="recurrenceInterval.set(+$any($event.target).value || 1)"
+                  />
+                  <span>{{ recurrenceUnitLabel() }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Single Notification Channel (Radio: Mobile Push OR Email) -->
+      <div class="section-block">
+        <label class="section-label">
+          Notification Channel <span class="required">*</span>
+        </label>
+
+        <div class="channel-list">
+          <label
+            class="channel-option"
+            [class.selected-card]="notificationChannel() === 'MOBILE_PUSH'"
+          >
+            <input
+              type="radio"
+              name="notificationChannel"
+              value="MOBILE_PUSH"
+              [checked]="notificationChannel() === 'MOBILE_PUSH'"
+              (change)="notificationChannel.set('MOBILE_PUSH')"
+            />
+            <span class="material-symbols-outlined">smartphone</span>
+            <div>
+              <strong>Mobile Push</strong>
+              <small>Deliver through the registered device.</small>
+            </div>
+          </label>
+
+          <label
+            class="channel-option"
+            [class.selected-card]="notificationChannel() === 'EMAIL'"
+          >
+            <input
+              type="radio"
+              name="notificationChannel"
+              value="EMAIL"
+              [checked]="notificationChannel() === 'EMAIL'"
+              (change)="notificationChannel.set('EMAIL')"
+            />
+            <span class="material-symbols-outlined">mail</span>
+            <div>
+              <strong>Email</strong>
+              <small>Deliver through email.</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Snooze Duration -->
+      <div class="section-block">
+        <div class="form-group no-margin">
+          <div class="label-row">
+            <label>Snooze Duration</label>
+            @if (scheduleMode() === 'INTRA_DAY') {
+              <span class="mode-badge">Intra-day</span>
+            }
+          </div>
+
+          <div class="custom-select" [class.open]="openDropdown() === 'snooze'">
+            <button
+              type="button"
+              class="select-trigger"
+              (click)="toggleDropdown('snooze', $event)"
+            >
+              <span class="select-value">
+                <span class="material-symbols-outlined item-icon">snooze</span>
+                <span>{{ selectedSnooze().label }}</span>
+              </span>
+              <span class="material-symbols-outlined chevron">expand_more</span>
+            </button>
+
+            @if (openDropdown() === 'snooze') {
+              <div class="dropdown-menu" (click)="$event.stopPropagation()">
+                @for (option of availableSnoozeOptions(); track option.minutes) {
+                  <button
+                    type="button"
+                    class="dropdown-item"
+                    [class.selected]="selectedSnooze().minutes === option.minutes"
+                    (click)="selectSnoozeOption(option)"
+                  >
+                    <span>{{ option.label }}</span>
+                    @if (selectedSnooze().minutes === option.minutes) {
+                      <span class="material-symbols-outlined check-icon">check</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <small class="helper-text">
+            How long should the reminder be postponed when snoozed?
+          </small>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div class="form-actions">
+        <button type="submit" class="submit-button" [disabled]="isSubmitting() || isLoadingReminder()">
+          <span class="material-symbols-outlined">calendar_clock</span>
+          {{
+            isSubmitting()
+              ? (isEditMode() ? 'Updating...' : 'Scheduling...')
+              : (isEditMode() ? 'Update & Reactivate Reminder' : 'Schedule Reminder')
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if (submitSuccess() || submitError()) {
+  <div class="popup-backdrop" (click)="dismissPopup()">
+    <div
+      class="popup-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div
+        class="popup-icon"
+        [class.success]="!!submitSuccess()"
+        [class.error]="!!submitError()"
+      >
+        <span class="material-symbols-outlined">
+          {{ submitSuccess() ? 'check_circle' : 'error' }}
+        </span>
+      </div>
+
+      <h2 class="popup-title">
+        {{ submitSuccess() ? 'Reminder Scheduled' : 'Something Went Wrong' }}
+      </h2>
+
+      <p class="popup-message">
+        {{ submitSuccess() || submitError() }}
+      </p>
+
+      <button
+        type="button"
+        class="popup-button"
+        [class.error]="!!submitError()"
+        (click)="dismissPopup()"
+      >
+        OK
+      </button>
+    </div>
+  </div>
+}
